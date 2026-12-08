@@ -786,6 +786,91 @@ body.gd-dragging * { cursor: grabbing !important; }
     .gd-mem-cell { min-width: 26px; }
 }
 
+/* ---------- 手机竖屏专项（≤640px）：桌面绝对定位在窄屏挤爆，重排为紧凑布局 ----------
+   手牌=单行横向叠放（列头点数完整可见）；记牌器=底部弹层（点"记"展开，默认收起防遮挡）；
+   出牌区=上/左右下/自己下 四角紧凑排布，中央按钮不再被压；级数面板挪左上。桌面端零影响。 */
+@media (max-width: 640px) and (orientation: portrait) {
+    /* 手牌：单行横向叠放。牌宽 clamp 上限 38px，列叠 -0.42w（露 58%≈22px 够看 rank+suit），13 列不折行 */
+    .gd-cols {
+        --gd-card-w: clamp(22px, calc((100vw - 30px) / (1 + 0.44 * (var(--gd-n) - 1))), 36px);
+        flex-wrap: nowrap; justify-content: center; column-gap: 0;
+        padding-bottom: 18px;
+    }
+    .gd-gcol .gd-cardwrap { margin-top: calc(var(--gd-card-w) * -0.44); }
+    .gd-gcol { min-width: 0; position: relative; }
+    .gd-gcol .gd-cardwrap.gd-sel .gd-card { transform: translateY(-10px); }
+    /* 列标签 absolute 脱流：不撑列宽，列宽纯由牌宽决定（12+列不溢出） */
+    .gd-colcount { position: absolute; bottom: -14px; left: 50%; transform: translateX(-50%); font-size: 9px; padding: 1px 5px; margin-top: 0; white-space: nowrap; }
+    .gd-gbadge { position: absolute; bottom: -14px; left: 50%; transform: translateX(-50%); font-size: 9px; padding: 1px 6px; margin-top: 0; max-width: 50px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    /* 手牌区整体上移贴底，省纵向空间 */
+    .gd-hand { padding: var(--gd-gap-xs) 2px; }
+
+    /* 记牌器：底部弹层，默认收起（display:none），点顶栏"记"切换 gd-mem-open */
+    .gd-mem {
+        position: fixed; left: 50%; bottom: max(8px, env(safe-area-inset-bottom)); transform: translateX(-50%);
+        top: auto; right: auto; z-index: 40; display: none;
+        max-width: 96vw; padding: 6px 10px;
+        box-shadow: 0 -4px 20px rgba(0, 0, 0, .6);
+    }
+    .gd-mem.gd-mem-open { display: grid; animation: gd-zonein .26s cubic-bezier(.2, .8, .3, 1); }
+    .gd-mem-cell { min-width: 24px; padding: 2px 3px; }
+    .gd-mem-cell b { font-size: 13px; }
+    .gd-mem-cell i { font-size: 9px; }
+
+    /* 出牌区：紧凑四角。上=队友(顶中)，左右=上家/下家(中下偏两侧)，自己(底中偏上避开手牌) */
+    .gd-playzone { padding: 5px 10px 7px; border-radius: 12px; gap: 2px; }
+    .gd-cards-zone .gd-card { --gd-card-w: 26px; margin: 0 -7px; }
+    .gd-playorder { width: 16px; height: 16px; font-size: 9px; }
+    .gd-playname { font-size: 10px; }
+    .gd-playlabel { font-size: 10px; padding: 1px 7px; }
+    .gd-playlabel.gd-fx { font-size: 12px; }
+    .gd-zone-top { top: 11%; }
+    .gd-zone-left { left: 14%; top: 38%; }
+    .gd-zone-right { left: 86%; top: 38%; }
+    .gd-zone-self { bottom: 28%; }
+
+    /* 中央操作区：按钮缩小、间距收紧，给四角出牌区让位 */
+    .gd-center { padding: 0 12px; gap: 4px; justify-content: center; }
+    .gd-actions { gap: 6px; }
+    .gd-actions .gd-btn { min-width: 0; padding: 8px 14px; font-size: 14px; }
+    .gd-actions .gd-btn-primary { min-width: 0; padding: 8px 18px; }
+    .gd-target { padding: 3px 12px; }
+    .gd-target-cap { font-size: 10px; }
+    .gd-target-val { font-size: 12px; }
+    .gd-yourturn { font-size: 12px; padding: 4px 14px; margin-top: 4px; }
+    .gd-timer-chick { width: 40px; height: 48px; }
+    .gd-timer-chick .gd-chick { font-size: 26px; }
+    .gd-timer-chick b { font-size: 12px; padding: 1px 5px; }
+    .gd-selcount { font-size: 11px; padding: 3px 9px; }
+
+    /* 级数面板：挪左上角（避开右侧记牌器位置与出牌区） */
+    .gd-levelpanel { left: 8px; top: 8px; bottom: auto; padding: 6px 10px; min-width: 0; }
+    .gd-levelpanel-title { font-size: 9px; letter-spacing: .15em; }
+    .gd-levelpanel-lv { font-size: 16px; }
+    .gd-levelpanel-row { font-size: 10px; gap: 6px; }
+    .gd-levelpanel-row b { font-size: 12px; }
+
+    /* 座位卡：更紧凑 */
+    .gd-seat { padding: 5px 10px 5px 5px; gap: 7px; }
+    .gd-sinfo { min-width: 0; }
+    .gd-sname { font-size: 12px; }
+    .gd-scount { font-size: 10px; }
+    .gd-seat-top { top: 6px; }
+    .gd-seat-left { top: 22%; }
+    .gd-seat-right { top: 22%; }
+    .gd-avatar { width: 34px; height: 34px; }
+
+    /* 底部功能条：自己信息条更紧凑 */
+    .gd-selfseat { padding: 2px 9px 2px 3px; font-size: 11px; }
+    .gd-selfseat-avatar { width: 18px; height: 18px; }
+    .gd-selfseat b { font-size: 12px; }
+    .gd-seg-item { font-size: 12px; padding: 4px 10px; }
+    .gd-sortbar { gap: 6px; }
+
+    /* 桌面水印缩小防溢出 */
+    .gd-tablelogo { font-size: clamp(48px, 22vw, 100px); top: 38%; }
+}
+
 /* ---------- 矮横屏（手机横持） ---------- */
 @media (orientation: landscape) and (max-height: 520px) {
     .gd-grow { --gd-card-w: clamp(30px, calc((100vh - 320px) / 1.55), 44px); }

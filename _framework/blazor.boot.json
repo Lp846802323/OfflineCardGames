@@ -1,7 +1,7 @@
 {
   "mainAssemblyName": "Web.Guandan",
   "resources": {
-    "hash": "sha256-0mP/6i9awPZ7ReU3ldCI3yhdl7CghyWfp3ftREZyJFU=",
+    "hash": "sha256-InobF1RMvM+tnsWFSbFfTYfjQsWngBIJDeL2IsXiC8U=",
     "jsModuleNative": {
       "dotnet.native.8.0.34.tl92mv73xw.js": "sha256-Uc+HxggmSGuU1CkPjbVFhBiqRQ6cUsH1lnQ1keONjkE="
     },
@@ -212,7 +212,7 @@
       "System.Xml.XmlSerializer.wasm": "sha256-mTtlIt5oKpvx6MYMVzoK2oMMRDVHskEX15iYotmTe9w=",
       "System.Xml.XPath.wasm": "sha256-lqzHuAgnxJeoxrAO50+tIRlq2zirypGAachWbEjqOlA=",
       "System.Xml.XPath.XDocument.wasm": "sha256-iUxpaliiPUcujct88cIdZS/QrtW44U7eIv25zAEDQW8=",
-      "Web.Guandan.wasm": "sha256-HKZFebCSH+NvulPxqv/ArxIFXOg/VCfK2IDRmcWElrM=",
+      "Web.Guandan.wasm": "sha256-mlBckkRPDZ66jSWKOBW+CBXK3HGPLnA3lOWjabEBDio=",
       "WindowsBase.wasm": "sha256-AFKeLE7GKVePbyXMsO/W5MFPVfSX//pUZniSPbcerVk="
     }
   },
