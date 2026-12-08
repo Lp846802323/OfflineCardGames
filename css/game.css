@@ -1,0 +1,880 @@
+/* ============================================================
+   离线掼蛋 · 设计系统（对标腾讯《大掼蛋》视觉）
+   亮绿呢绒牌桌 / 白底大圆角牌面 / 绿-蓝-灰胶囊按钮
+   金色特效字 / 记牌器 / 令牌化配色；移动端优先，桌面增强。
+   ============================================================ */
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+:root {
+    /* 配色 */
+    --gd-bg:            #062a19;
+    --gd-felt-hi:       #3aa663;
+    --gd-felt:          #1e8a4e;
+    --gd-felt-lo:       #0f5c33;
+    --gd-ink:           #ffffff;
+    --gd-ink-dim:       rgba(255, 255, 255, .72);
+    --gd-ink-faint:     rgba(255, 255, 255, .45);
+    --gd-gold:          #ffd257;
+    --gd-gold-soft:     rgba(255, 210, 87, .18);
+    --gd-gold-line:     rgba(255, 210, 87, .5);
+    --gd-primary:       linear-gradient(180deg, #a8ec78, #55bd42 52%, #469c33);
+    --gd-primary-ink:   #ffffff;
+    --gd-blue:          #6cc3ff;
+    --gd-red:           #ff9b8a;
+    --gd-danger:        #ff8a80;
+    --gd-card-face:     linear-gradient(168deg, #ffffff 0%, #f1f3f6 100%);
+    --gd-card-line:     #c9d1d9;
+
+    /* 间距 / 圆角 / 阴影 */
+    --gd-gap-xs:  4px;
+    --gd-gap-s:   8px;
+    --gd-gap-m:   12px;
+    --gd-gap-l:   18px;
+    --gd-radius-s: 8px;
+    --gd-radius-m: 12px;
+    --gd-radius-l: 16px;
+    --gd-radius-pill: 999px;
+    --gd-shadow-1: 0 1px 3px rgba(0, 0, 0, .35);
+    --gd-shadow-2: 0 3px 10px rgba(0, 0, 0, .4);
+    --gd-shadow-3: 0 8px 24px rgba(0, 0, 0, .5);
+
+    /* 字体 */
+    --gd-font: "PingFang SC", "Microsoft YaHei", "Noto Sans SC", system-ui, sans-serif;
+
+    /* 中央出牌区牌尺寸（手牌区单独自适应） */
+    --gd-card-w: 52px;
+}
+
+html, body {
+    margin: 0; padding: 0; height: 100%;
+    /* A方案·丹蓝静谧：整个视口=一张连绵深蓝灰牌桌（无边界、无纹理噪点） */
+    background:
+        radial-gradient(ellipse at 50% 26%, #2b4256 0%, #1c2f40 46%, #101e2b 100%);
+    background-attachment: fixed;
+    font-family: var(--gd-font);
+    color: var(--gd-ink);
+    overscroll-behavior: none;
+    user-select: none;
+    -webkit-user-select: none;
+}
+
+.gd-main { height: 100vh; height: 100dvh; }
+.gd-root {
+    height: 100%;
+    max-width: 1180px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    outline: none;
+    padding: max(var(--gd-gap-xs), env(safe-area-inset-top))
+             max(var(--gd-gap-s), env(safe-area-inset-right))
+             max(var(--gd-gap-xs), env(safe-area-inset-bottom))
+             max(var(--gd-gap-s), env(safe-area-inset-left));
+    position: relative;
+}
+
+/* ---------- 开始页 ---------- */
+.gd-start {
+    margin: auto; text-align: center;
+    display: flex; flex-direction: column; align-items: center; gap: var(--gd-gap-l);
+    padding: var(--gd-gap-l);
+    border-radius: var(--gd-radius-l);
+}
+.gd-logo { position: relative; width: 190px; height: 122px; }
+.gd-logo-card {
+    position: absolute; top: 0; width: 68px; height: 94px;
+    border-radius: 10px;
+    background: var(--gd-card-face);
+    border: 1px solid var(--gd-card-line);
+    box-shadow: var(--gd-shadow-2);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 36px; font-weight: 900;
+}
+.gd-logo-c1 { left: 22px; transform: rotate(-12deg); color: #1f2429; }
+.gd-logo-c2 { right: 22px; transform: rotate(10deg); color: #e0343c; }
+.gd-logo-title {
+    position: absolute; left: -30px; right: -30px; bottom: -8px;
+    font-size: clamp(40px, 9vw, 60px); font-weight: 900; letter-spacing: .12em;
+    background: linear-gradient(180deg, #fff3c9, #ffd257 45%, #eb9c1e);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+    filter: drop-shadow(0 3px 6px rgba(0, 0, 0, .6));
+}
+.gd-sub { opacity: .85; margin: 0; font-size: clamp(14px, 3.5vw, 17px); }
+.gd-feats { display: flex; gap: var(--gd-gap-m); flex-wrap: wrap; justify-content: center; font-size: 13px; color: var(--gd-ink-dim); }
+.gd-feats span { background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.1); border-radius: var(--gd-radius-pill); padding: 5px 12px; }
+.gd-help { opacity: .55; font-size: 12px; max-width: 440px; line-height: 1.8; margin: 0; }
+
+/* ---------- 按钮（A方案：中性玻璃幽灵 ×2 + 单一金色主按钮） ---------- */
+.gd-btn {
+    appearance: none;
+    border: 1px solid rgba(255, 255, 255, .30);
+    border-radius: var(--gd-radius-pill);
+    padding: 10px 22px;
+    font-size: clamp(15px, 3.8vw, 17px); font-weight: 800;
+    font-family: var(--gd-font); letter-spacing: .06em;
+    color: var(--gd-ink);
+    text-shadow: 0 1px 2px rgba(0, 0, 0, .35);
+    background: rgba(255, 255, 255, .08);
+    cursor: pointer; touch-action: manipulation;
+    transition: transform .08s ease, filter .15s ease, opacity .15s ease;
+}
+.gd-btn:active { transform: translateY(2px); filter: brightness(1.12); }
+.gd-btn:disabled { opacity: .35; cursor: default; transform: none; filter: none; }
+.gd-btn-primary {
+    background: linear-gradient(180deg, #ffdf8a, #f5b73c 55%, #e29a1e);
+    color: #402a05;
+    text-shadow: none;
+    border: none;
+    box-shadow: 0 4px 0 #8a5e10, 0 6px 18px rgba(245, 183, 60, .30), inset 0 1px 0 rgba(255, 255, 255, .6);
+}
+.gd-btn-primary:active { box-shadow: 0 2px 0 #8a5e10, 0 4px 12px rgba(245, 183, 60, .30), inset 0 1px 0 rgba(255,255,255,.6); }
+.gd-btn-pass { background: rgba(255, 255, 255, .08); border-color: rgba(255, 255, 255, .24); box-shadow: none; }
+.gd-btn-hint { background: rgba(255, 255, 255, .08); border-color: rgba(255, 255, 255, .30); box-shadow: none; }
+.gd-btn-ghost { background: rgba(255, 255, 255, .10); border: 1px solid rgba(255, 255, 255, .22); text-shadow: none; }
+.gd-btn-big { padding: 15px 52px; font-size: clamp(19px, 4.8vw, 23px); }
+
+.gd-iconbtn {
+    appearance: none; border: 1px solid rgba(255, 255, 255, .18); cursor: pointer; touch-action: manipulation;
+    width: 34px; height: 34px; border-radius: 50%;
+    background: rgba(0, 0, 0, .35); color: var(--gd-gold);
+    font-size: 15px; font-weight: 800; display: flex; align-items: center; justify-content: center;
+    transition: transform .08s ease, background .15s ease;
+    flex: none;
+}
+.gd-iconbtn:active { transform: rotate(-120deg); }
+
+/* ---------- 顶栏 ---------- */
+.gd-appbar {
+    display: flex; align-items: center; gap: var(--gd-gap-m);
+    padding: var(--gd-gap-xs) 2px var(--gd-gap-s);
+}
+.gd-brand {
+    font-weight: 900; font-size: clamp(16px, 4vw, 19px); letter-spacing: .1em;
+    background: linear-gradient(180deg, #fff3c9, #ffd257 50%, #eb9c1e);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+    filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .5));
+    flex: none;
+}
+.gd-appbar-chips { display: flex; gap: var(--gd-gap-xs); flex: 1; overflow-x: auto; scrollbar-width: none; }
+.gd-appbar-chips::-webkit-scrollbar { display: none; }
+.gd-chip {
+    flex: none;
+    font-size: clamp(11px, 2.9vw, 13px); color: var(--gd-ink-dim);
+    background: rgba(0, 0, 0, .38);
+    border: 1px solid rgba(255, 255, 255, .14);
+    border-radius: var(--gd-radius-pill);
+    padding: 4px 11px; white-space: nowrap;
+}
+.gd-chip b { color: var(--gd-ink); font-weight: 700; }
+.gd-chip-gold { background: rgba(120, 78, 8, .55); border-color: var(--gd-gold-line); }
+.gd-chip-gold b { color: var(--gd-gold); }
+.gd-chip-blue b { color: var(--gd-blue); }
+.gd-chip-red b { color: var(--gd-red); }
+
+/* ---------- 牌桌（一整个桌面：材质铺满视口，无独立矩形边界，对齐 DanKS） ---------- */
+.gd-tablewrap { flex: 1; min-height: 0; display: flex; }
+.gd-table {
+    position: relative; flex: 1; min-height: 0;
+    background: transparent;
+    border-radius: 0;
+    box-shadow: none;
+    margin-bottom: var(--gd-gap-xs);
+}
+.gd-table.gd-return { border-radius: var(--gd-radius-l); box-shadow: inset 0 0 0 3px var(--gd-gold-line), inset 0 0 60px rgba(0,0,0,.45); }
+/* 桌面中央淡金水印（A方案：描边空心字，更雅致） */
+.gd-tablelogo {
+    position: absolute; top: 47%; left: 50%;
+    transform: translate(-50%, -50%) rotate(-3deg);
+    font-size: clamp(64px, 17vw, 170px);
+    font-weight: 900; letter-spacing: .3em;
+    color: transparent;
+    -webkit-text-stroke: 1px rgba(255, 255, 255, .08);
+    pointer-events: none; user-select: none; white-space: nowrap;
+}
+
+/* ---------- 座位（A方案：横向胶囊卡，头像左·信息列右·气泡尾部） ---------- */
+.gd-seat {
+    position: absolute;
+    display: flex; align-items: center; gap: 10px;
+    background: rgba(255, 255, 255, .06);
+    border: 1px solid rgba(255, 255, 255, .14);
+    border-radius: var(--gd-radius-pill);
+    padding: 7px 14px 7px 7px;
+    backdrop-filter: blur(8px);
+    box-shadow: var(--gd-shadow-1);
+}
+.gd-seat-top    { top: var(--gd-gap-s);    left: 50%; transform: translateX(-50%); }
+.gd-seat-left   { left: var(--gd-gap-s);   top: 50%; transform: translateY(-50%); }
+.gd-seat-right  { right: var(--gd-gap-s);  top: 50%; transform: translateY(-50%); }
+
+.gd-avatar {
+    width: clamp(36px, 8vw, 44px); height: clamp(36px, 8vw, 44px);
+    border-radius: 50%;
+    background-image: url("../img/avatars.jpg");
+    background-size: 200% 200%;
+    box-shadow: var(--gd-shadow-1);
+    border: 2px solid rgba(151, 178, 209, .6);
+    flex: none;
+}
+.gd-av-t { background-position: 100% 0; }
+.gd-av-l { background-position: 0 100%; }
+.gd-av-r { background-position: 100% 100%; }
+.gd-avatar-mate { border-color: var(--gd-gold-line); box-shadow: 0 0 0 3px rgba(255, 210, 87, .14), var(--gd-shadow-1); }
+.gd-avatar-foe  { border-color: rgba(151, 178, 209, .6); }
+
+.gd-seat-active {
+    border-color: rgba(255, 210, 87, .45);
+    box-shadow: 0 0 0 1px rgba(255, 210, 87, .25), 0 0 20px rgba(255, 210, 87, .25), var(--gd-shadow-1);
+    animation: gd-breathe 1.6s ease-in-out infinite;
+}
+.gd-seat-active .gd-avatar {
+    border-color: var(--gd-gold);
+}
+@keyframes gd-breathe { 50% { box-shadow: 0 0 0 3px rgba(255, 210, 87, .2), 0 0 26px rgba(255, 210, 87, .4), var(--gd-shadow-1); } }
+
+.gd-sinfo { display: flex; flex-direction: column; gap: 1px; min-width: 66px; }
+.gd-sname {
+    font-size: clamp(12px, 3vw, 14px); font-weight: 800;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, .8);
+    white-space: nowrap;
+}
+.gd-seat-active .gd-sname { color: var(--gd-gold); }
+.gd-scount { font-size: 11px; font-weight: 700; color: var(--gd-ink-faint); }
+.gd-seatplay {
+    font-size: 12px; font-weight: 800; color: #ffd7a1;
+    text-shadow: 0 1px 3px rgba(0,0,0,.8);
+}
+.gd-seatplay.gd-bubble {
+    display: inline-block;
+    background: rgba(0, 0, 0, .5); border-radius: var(--gd-radius-pill);
+    padding: 1px 10px;
+    animation: gd-zonein .3s cubic-bezier(.2, .8, .3, 1);
+}
+
+/* ---------- 中央 ---------- */
+.gd-center {
+    position: absolute; inset: 0;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: var(--gd-gap-s); padding: 0 clamp(64px, 15vw, 120px);
+}
+.gd-lastplay-label {
+    text-align: center; font-size: clamp(12px, 3.2vw, 14px); font-weight: 700;
+    color: var(--gd-ink-dim); margin-bottom: var(--gd-gap-xs);
+    text-shadow: 0 1px 3px rgba(0, 0, 0, .7);
+}
+.gd-lastplay-label.gd-fx {
+    font-size: clamp(17px, 4.6vw, 23px); font-weight: 900; letter-spacing: .12em;
+    background: linear-gradient(180deg, #fff6d0, #ffd257 46%, #f0a52a);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+    filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .65));
+    animation: gd-fx-pop .38s cubic-bezier(.2, 1.6, .4, 1);
+}
+@keyframes gd-fx-pop { 0% { transform: scale(.4); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+.gd-freeturn { font-size: clamp(14px, 3.6vw, 17px); color: var(--gd-ink-dim); text-shadow: 0 1px 3px rgba(0,0,0,.7); }
+/* ---------- Current target 常驻徽标（对齐 DanKS 牌桌顶部目标提示） ---------- */
+.gd-target {
+    display: flex; align-items: center; gap: 8px;
+    background: rgba(8, 16, 26, .66);
+    border: 1px solid rgba(255, 255, 255, .14);
+    border-radius: var(--gd-radius-pill);
+    padding: 4px 16px;
+    box-shadow: var(--gd-shadow-1);
+    animation: gd-zonein .3s cubic-bezier(.2, .8, .3, 1);
+}
+.gd-target-cap { font-size: 11px; font-weight: 800; letter-spacing: .12em; color: var(--gd-ink-faint); }
+.gd-target-val { font-size: 13px; font-weight: 800; color: var(--gd-ink-dim); text-shadow: 0 1px 2px rgba(0, 0, 0, .6); }
+.gd-yourturn {
+    margin-top: var(--gd-gap-s); padding: 5px 18px; border-radius: var(--gd-radius-pill);
+    background: var(--gd-gold-soft); border: 1px solid var(--gd-gold-line);
+    font-size: 13px; font-weight: 800; color: var(--gd-gold);
+    animation: gd-pulse 1.4s ease-in-out infinite;
+}
+.gd-thinking { animation: none; opacity: .75; border-color: transparent; background: rgba(0, 0, 0, .35); color: var(--gd-ink-dim); }
+@keyframes gd-pulse { 50% { background: rgba(255, 210, 87, .34); } }
+
+.gd-prompt, .gd-over { text-align: center; display: flex; flex-direction: column; align-items: center; gap: var(--gd-gap-m); padding: var(--gd-gap-m); }
+.gd-prompt-title {
+    font-size: clamp(17px, 4.4vw, 21px); font-weight: 900;
+    background: linear-gradient(180deg, #fff6d0, #ffd257 50%, #f0a52a);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+    filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .6));
+}
+.gd-prompt-sub { font-size: 12px; color: var(--gd-ink-dim); max-width: 300px; line-height: 1.6; }
+.gd-over-badge { font-size: clamp(38px, 10vw, 56px); }
+.gd-over-title { font-size: clamp(24px, 6.5vw, 34px); font-weight: 900; text-shadow: 0 2px 8px rgba(0,0,0,.6); }
+.gd-over-sub { font-size: 14px; color: var(--gd-ink-dim); }
+
+/* ---------- 扑克牌（白底大圆角 · 角标醒目） ---------- */
+.gd-cards { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--gd-gap-xs); }
+.gd-cards-center .gd-card {
+    margin: 0 -10px;
+    box-shadow: var(--gd-shadow-2);
+    animation: gd-zonein .32s cubic-bezier(.2, .8, .3, 1);
+}
+@keyframes gd-zonein {
+    0% { transform: translateY(-26px) scale(1.06); opacity: 0; }
+    100% { transform: none; opacity: 1; }
+}
+
+.gd-card {
+    width: var(--gd-card-w);
+    aspect-ratio: 5 / 7;
+    background: var(--gd-card-face);
+    border-radius: clamp(5px, 1.4vw, 8px);
+    border: 1px solid var(--gd-card-line);
+    color: #1f2429;
+    position: relative;
+    font-weight: 900;
+    box-shadow: var(--gd-shadow-1), 0 0 0 1px rgba(0, 0, 0, .08);
+    overflow: hidden;
+}
+.gd-corner {
+    position: absolute; top: 4%; left: 7%;
+    display: flex; flex-direction: column; align-items: center; line-height: 1;
+}
+.gd-cr-rank { font-size: calc(var(--gd-card-w) * .42); letter-spacing: -1px; }
+.gd-cr-suit { font-size: calc(var(--gd-card-w) * .32); margin-top: calc(var(--gd-card-w) * -.04); }
+.gd-face {
+    position: absolute; right: 4%; bottom: 0%;
+    font-size: calc(var(--gd-card-w) * .58);
+    opacity: .14; pointer-events: none;
+}
+.gd-joker .gd-face { opacity: .95; font-size: calc(var(--gd-card-w) * .62); right: 6%; bottom: 4%; }
+.gd-red { color: #e0343c; }
+
+.gd-levelcard { box-shadow: 0 0 0 2px var(--gd-gold), 0 0 10px rgba(255, 210, 87, .45); }
+.gd-wild { background: linear-gradient(165deg, #fff8e1, #ffe9a8); box-shadow: 0 0 0 2px #f0a52a, 0 0 12px 2px rgba(255, 200, 60, .5); }
+.gd-wildstar {
+    position: absolute; top: -7px; right: -7px;
+    width: 20px; height: 20px; border-radius: 50%;
+    background: linear-gradient(180deg, #ffb340, #ef7d0e); color: #fff;
+    font-size: 11px; font-weight: 900; display: flex; align-items: center; justify-content: center;
+    box-shadow: var(--gd-shadow-1);
+    z-index: 2;
+}
+
+/* ---------- 记牌器（对齐实机：两行居中面板，级牌带角标） ---------- */
+.gd-mem {
+    /* 右上角悬浮：不占布局空间（原"手牌上方整条带"挤占桌面，用户要求挪位） */
+    position: absolute; top: var(--gd-gap-s); right: var(--gd-gap-s); z-index: 11;
+    display: grid; grid-template-columns: repeat(8, auto); justify-content: center;
+    background: rgba(8, 16, 26, .80);
+    border: 1px solid rgba(255, 255, 255, .14);
+    border-radius: 14px;
+    padding: 4px 8px;
+    animation: gd-zonein .3s cubic-bezier(.2, .8, .3, 1);
+}
+.gd-mem-cell {
+    display: flex; flex-direction: column; align-items: center; line-height: 1.1;
+    min-width: 30px; padding: 2px 4px; position: relative;
+}
+.gd-mem-cell i { font-style: normal; font-size: 10px; color: var(--gd-ink-faint); font-weight: 700; }
+.gd-mem-cell b { font-size: 14px; color: var(--gd-gold); }
+.gd-mem-zero { opacity: .3; }
+.gd-mem-level i { color: #ffd257; }
+.gd-mem-level::after {
+    content: "级"; position: absolute; top: -5px; right: 0px;
+    font-size: 8px; font-weight: 700; color: #fff;
+    background: #e0a92c; border-radius: 50%;
+    width: 13px; height: 13px; display: flex; align-items: center; justify-content: center;
+}
+
+/* ---------- 座位身份标签（A方案：名字行内小 chip；段位徽章已删除） ---------- */
+.gd-role {
+    font-size: 10px; font-weight: 800; letter-spacing: .08em;
+    border-radius: var(--gd-radius-pill);
+    padding: 0 7px;
+    margin-left: 6px;
+    display: inline-block;
+    vertical-align: 1px;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, .55);
+}
+.gd-role-mate { color: var(--gd-gold); background: rgba(255, 209, 102, .13); border: 1px solid rgba(255, 209, 102, .4); }
+.gd-role-foe  { color: #a9c6e8; background: rgba(151, 178, 209, .15); border: 1px solid rgba(151, 178, 209, .4); }
+
+/* ---------- 左侧级数面板（对齐 DanKS "Current Level: Us/Them"） ---------- */
+.gd-levelpanel {
+    position: absolute; left: var(--gd-gap-s); bottom: 12%;
+    display: flex; flex-direction: column; align-items: stretch; gap: 3px;
+    background: rgba(8, 16, 26, .78);
+    border: 1px solid rgba(255, 255, 255, .14);
+    border-radius: 14px;
+    padding: 10px 14px;
+    min-width: 100px;
+    box-shadow: var(--gd-shadow-1);
+    text-align: center;
+}
+.gd-levelpanel-title {
+    font-size: 10px; font-weight: 800; letter-spacing: .22em;
+    color: var(--gd-ink-faint);
+    padding-bottom: 3px; border-bottom: 1px solid rgba(255, 255, 255, .12);
+    margin-bottom: 2px;
+}
+.gd-levelpanel-lv {
+    font-size: 21px; font-weight: 900; color: var(--gd-gold); line-height: 1.15;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, .7);
+}
+.gd-levelpanel-row {
+    display: flex; justify-content: space-between; align-items: baseline; gap: 8px;
+    font-size: 12px; font-weight: 700; color: var(--gd-ink-dim);
+}
+.gd-levelpanel-row b { font-size: 14px; }
+.gd-levelpanel-us b   { color: #9ecbff; }
+.gd-levelpanel-them b { color: #ffa399; }
+
+/* ---------- 底部功能条（左=自己座位信息，中=理牌切换，右=提示） ---------- */
+.gd-sortbar {
+    display: flex; align-items: center; justify-content: space-between; gap: var(--gd-gap-m);
+    padding: 2px var(--gd-gap-s) var(--gd-gap-xs);
+}
+/* 自己的座位信息条（对齐 DanKS 底部 "You · Human · 26 cards"——自己也是桌上一个座位） */
+.gd-selfseat {
+    display: flex; align-items: center; gap: 6px;
+    background: rgba(255, 255, 255, .06);
+    border: 1px solid rgba(255, 210, 87, .40);
+    border-radius: var(--gd-radius-pill);
+    padding: 3px 12px 3px 4px;
+    font-size: 12px; font-weight: 700; color: var(--gd-ink);
+    white-space: nowrap; flex: none;
+}
+.gd-selfseat-avatar {
+    width: 22px; height: 22px; border-radius: 50%;
+    background-image: url("../img/avatars.jpg");
+    background-size: 200% 200%;
+    background-position: 0 0;
+    border: 1px solid rgba(255, 210, 87, .6);
+    flex: none;
+}
+.gd-selfseat-name { font-weight: 800; }
+.gd-selfseat-role {
+    font-size: 10px; font-weight: 800; color: #ffe9a8;
+    background: rgba(184, 134, 11, .55);
+    border-radius: var(--gd-radius-pill);
+    padding: 0 7px;
+}
+.gd-selfseat b { color: var(--gd-gold); font-size: 13px; }
+.gd-seg {
+    display: flex; background: rgba(0, 0, 0, .42);
+    border: 1px solid rgba(255, 255, 255, .12);
+    border-radius: var(--gd-radius-pill); padding: 3px;
+}
+.gd-seg-item {
+    appearance: none; border: none; cursor: pointer; touch-action: manipulation;
+    background: transparent; color: var(--gd-ink-dim);
+    font-family: var(--gd-font); font-size: 13px; font-weight: 700;
+    padding: 5px 16px; border-radius: var(--gd-radius-pill);
+    transition: background .15s ease, color .15s ease;
+}
+.gd-seg-on { background: rgba(255, 255, 255, .16); color: #fff; box-shadow: inset 0 1px 0 rgba(255,255,255,.18); }
+.gd-sort-hint { font-size: 11px; color: var(--gd-ink-faint); white-space: nowrap; }
+
+/* ---------- 手牌区（智能=牌组竖列网格，对齐大掼蛋；点数/花色=单行横排） ---------- */
+.gd-hand {
+    display: flex; flex-direction: column; justify-content: flex-end; align-items: center;
+    padding: var(--gd-gap-s) 2px var(--gd-gap-xs);
+    touch-action: pan-y;
+}
+/* 智能理牌：每组一竖列，牌上下叠放露出上边缘，列并排自动换行 */
+.gd-cols {
+    --gd-n: 12;
+    --gd-card-w: clamp(36px, calc((100vw - 30px) / (1 + 0.62 * (var(--gd-n) - 1))), 58px);
+    display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-start;
+    column-gap: 8px;
+    touch-action: pan-y;
+}
+.gd-gcol { display: flex; flex-direction: column; align-items: center; }
+/* 叠牌间隔优化（用户确认稿）：露出条带≈0.78×牌宽（原 0.6×太挤），点数完整可见 */
+.gd-gcol .gd-cardwrap { margin-top: calc(var(--gd-card-w) * -0.62); }
+.gd-gcol .gd-cardwrap:first-child { margin-top: 0; }
+.gd-gcol .gd-cardwrap { position: relative; }
+.gd-gcol .gd-cardwrap.gd-sel { z-index: 5; }
+.gd-gcol .gd-cardwrap.gd-sel .gd-card { transform: translateY(-13px); }
+.gd-gbadge {
+    margin-top: 4px;
+    font-size: 11px; font-weight: 800; color: var(--gd-gold); letter-spacing: .05em;
+    background: rgba(255, 209, 102, .12); border: 1px solid rgba(255, 209, 102, .38); border-radius: 999px;
+    padding: 1px 10px; white-space: nowrap;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, .35);
+}
+/* 点数分列模式下的纯张数标注（对齐 DanKS "4 cards"） */
+.gd-colcount {
+    margin-top: 4px;
+    font-size: 10px; font-weight: 700; color: var(--gd-ink-dim);
+    background: rgba(0, 0, 0, .45); border-radius: 999px;
+    padding: 1px 8px; white-space: nowrap;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, .35);
+}
+.gd-group-fx .gd-gbadge {
+    background: linear-gradient(180deg, #ffd257, #f0a52a);
+    color: #4a2604;
+    box-shadow: 0 0 8px rgba(255, 200, 80, .75), inset 0 1px 0 rgba(255, 255, 255, .6);
+}
+.gd-grow {
+    --gd-n: 27;
+    --gd-card-w: clamp(34px, calc((100vw - 26px) * 2.27 / (var(--gd-n) + 1.3)), 58px);
+    display: flex; justify-content: center; align-items: flex-end;
+    flex-wrap: nowrap;
+    touch-action: pan-y;
+}
+.gd-grow .gd-cardwrap {
+    margin-left: calc(var(--gd-card-w) * -0.56);
+    cursor: pointer;
+    transition: transform .12s ease;
+    touch-action: manipulation;
+}
+.gd-grow .gd-cardwrap:first-child { margin-left: 0; }
+.gd-cardwrap .gd-card { transition: transform .12s ease, box-shadow .12s ease; }
+.gd-cardwrap.gd-sel .gd-card {
+    transform: translateY(-18px);
+    box-shadow: var(--gd-shadow-3), 0 0 0 2px var(--gd-gold);
+}
+.gd-cardwrap.gd-pickable .gd-card { animation: gd-pulse 1.2s ease-in-out infinite; }
+.gd-cardwrap:active .gd-card { transform: translateY(-6px); }
+.gd-grow .gd-cardwrap.gd-sel:active .gd-card { transform: translateY(-18px); }
+
+/* ---------- 出牌区：本圈各家出牌贴座位方位 ---------- */
+.gd-playzone {
+    position: absolute; z-index: 12;
+    display: flex; flex-direction: column; align-items: center; gap: 4px;
+    padding: 8px 16px 11px;
+    background: rgba(6, 13, 22, .62);
+    border: 1px solid rgba(255, 255, 255, .14);
+    border-radius: 18px;
+    backdrop-filter: blur(6px);
+    /* 入场：整块淡入（transform 不可用于本元素——定位靠 translate，动画会打架） */
+    animation: gd-zone-fade .26s ease both;
+}
+@keyframes gd-zone-fade { from { opacity: 0; } to { opacity: 1; } }
+.gd-playhead { display: flex; align-items: center; gap: 6px; }
+/* 入场滑入方向：各自座位 → 出牌区（用 CSS 变量传给内部元素，避开 zone 本体的定位 transform） */
+.gd-zone-top   { top: 15%; left: 50%; transform: translateX(-50%); --gd-from-x: 0;     --gd-from-y: -64px; }
+.gd-zone-left  { left: 17%; top: 47%; transform: translate(-50%, -50%); --gd-from-x: -72px; --gd-from-y: -14px; }
+.gd-zone-right { left: 83%; top: 47%; transform: translate(-50%, -50%); --gd-from-x: 72px; --gd-from-y: -14px; }
+.gd-zone-self  { bottom: 8%; left: 50%; transform: translateX(-50%); --gd-from-x: 0;     --gd-from-y: 58px; }
+/* 头部（序号+名字+牌型）与牌面从座位方向滑入 */
+.gd-playzone > .gd-playhead,
+.gd-playzone > .gd-cards {
+    animation: gd-zone-slide .36s cubic-bezier(.2, .8, .3, 1) both;
+}
+@keyframes gd-zone-slide {
+    from { transform: translate(var(--gd-from-x, 0), var(--gd-from-y, 0)); opacity: .2; }
+    to   { transform: none; opacity: 1; }
+}
+.gd-playorder {
+    width: 20px; height: 20px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px; font-weight: 900; color: #cfe0f4;
+    background: rgba(151, 178, 209, .18);
+    border: 1px solid rgba(151, 178, 209, .4);
+    box-shadow: var(--gd-shadow-1);
+}
+.gd-playname {
+    font-size: 12px; font-weight: 800; color: var(--gd-ink-dim);
+    text-shadow: 0 1px 2px rgba(0, 0, 0, .8);
+    white-space: nowrap;
+}
+/* 最新一手：金框 + 微微放大呼吸，玩家一眼锁定当前应压的牌 */
+.gd-playzone.gd-zone-new {
+    border-color: var(--gd-gold);
+    box-shadow: 0 0 0 2px rgba(255, 210, 87, .35), 0 0 18px rgba(255, 210, 87, .4), var(--gd-shadow-2);
+    animation: gd-zone-glow 1.6s ease-in-out infinite;
+}
+.gd-playzone.gd-zone-new .gd-playorder {
+    background: linear-gradient(180deg, #ffe28a, #f0a52a);
+    color: #4a2604;
+}
+.gd-playzone.gd-zone-new .gd-playname { color: var(--gd-gold); }
+@keyframes gd-zone-glow { 50% { box-shadow: 0 0 0 2px rgba(255, 210, 87, .15), 0 0 8px rgba(255, 210, 87, .25), var(--gd-shadow-2); } }
+.gd-playlabel {
+    font-size: 14px; font-weight: 800; color: var(--gd-gold);
+    background: rgba(255, 209, 102, .12); border: 1px solid rgba(255, 209, 102, .38); border-radius: var(--gd-radius-pill);
+    padding: 1px 11px; white-space: nowrap;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, .6);
+}
+.gd-playlabel.gd-fx {
+    font-size: 16px; font-weight: 900; letter-spacing: .1em;
+    background: linear-gradient(180deg, #ffd257, #f0a52a);
+    color: #4a2604;
+    box-shadow: 0 0 10px rgba(255, 200, 80, .8);
+}
+.gd-cards-zone .gd-card {
+    --gd-card-w: 54px;
+    margin: 0 -10px;
+    box-shadow: var(--gd-shadow-2);
+    /* 牌面逐张错峰浮现（对齐实机：出牌不是整手闪现） */
+    animation: gd-card-enter .3s cubic-bezier(.2, .8, .3, 1) both;
+}
+@keyframes gd-card-enter {
+    from { opacity: 0; transform: translateY(16px) scale(.92); }
+    to   { opacity: 1; transform: none; }
+}
+.gd-cards-zone .gd-card:nth-child(1) { animation-delay: .05s; }
+.gd-cards-zone .gd-card:nth-child(2) { animation-delay: .08s; }
+.gd-cards-zone .gd-card:nth-child(3) { animation-delay: .11s; }
+.gd-cards-zone .gd-card:nth-child(4) { animation-delay: .14s; }
+.gd-cards-zone .gd-card:nth-child(5) { animation-delay: .17s; }
+.gd-cards-zone .gd-card:nth-child(6) { animation-delay: .20s; }
+.gd-cards-zone .gd-card:nth-child(n+7) { animation-delay: .23s; }
+
+/* ---------- 中央倒计时 ---------- */
+.gd-timer {
+    position: absolute; left: 30%; top: 60%; z-index: 14;
+    transform: translate(-50%, -50%);
+    width: 54px; height: 54px; border-radius: 50%;
+    background: rgba(0, 0, 0, .55);
+    border: 3px solid #ffe9a8;
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, .5);
+    animation: gd-zonein .3s ease;
+}
+.gd-timer b { font-size: 20px; font-weight: 900; color: #ffd257; }
+.gd-timer.hot b { color: #ff6a5a; }
+
+/* 小鸡倒计时（对齐实机：按钮组右侧小鸡举牌） */
+.gd-timer-chick {
+    position: static; transform: none;
+    width: 52px; height: 62px; border-radius: 12px;
+    background: none; border: none; box-shadow: none;
+    flex-direction: column; align-self: flex-end;
+}
+.gd-timer-chick .gd-chick { font-size: 34px; line-height: 1; filter: drop-shadow(0 2px 2px rgba(0,0,0,.45)); }
+.gd-timer-chick b {
+    font-size: 15px; line-height: 1;
+    margin-top: -8px;
+    background: #fff; color: #e33b2e;
+    border: 2px solid #ffd257; border-radius: 9px;
+    padding: 1px 7px;
+}
+.gd-timer-chick.hot b { color: #fff; background: #e33b2e; animation: gd-pulse 1s infinite alternate; }
+@keyframes gd-pulse { from { transform: scale(1); } to { transform: scale(1.15); } }
+
+/* 级牌角标（Q♦级）：金色圆点"级"字 */
+.gd-levelstar {
+    position: absolute; top: -7px; left: -7px; z-index: 3;
+    width: 18px; height: 18px; border-radius: 50%;
+    background: linear-gradient(180deg, #ffe28a, #f0a52a);
+    color: #4a2600; font-size: 10px; font-weight: 900;
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, .5), inset 0 1px 0 rgba(255, 255, 255, .6);
+}
+
+/* 出牌特效：炸弹/同花顺/天王炸全屏金色特效字 */
+.gd-fxburst {
+    position: absolute; inset: 0; z-index: 60;
+    display: flex; align-items: center; justify-content: center;
+    pointer-events: none;
+    animation: gd-fx-flash 2s ease forwards;
+}
+.gd-fxburst::before {
+    content: ""; position: absolute;
+    width: 60vmin; height: 60vmin; border-radius: 50%;
+    background: radial-gradient(circle, rgba(255, 220, 120, .55), rgba(255, 180, 40, 0) 60%);
+    animation: gd-fx-ring .7s ease-out;
+}
+.gd-fxburst span {
+    font-size: clamp(44px, 12vw, 92px); font-weight: 900; letter-spacing: .18em;
+    background: linear-gradient(180deg, #fff6d0, #ffd257 45%, #f08a1d);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+    filter: drop-shadow(0 4px 10px rgba(0, 0, 0, .7));
+    animation: gd-fx-burst .55s cubic-bezier(.2, 1.5, .4, 1);
+}
+@keyframes gd-fx-burst {
+    0% { transform: scale(.3) rotate(-6deg); opacity: 0; }
+    60% { transform: scale(1.15) rotate(2deg); opacity: 1; }
+    100% { transform: scale(1); opacity: 1; }
+}
+@keyframes gd-fx-ring {
+    0% { transform: scale(.2); opacity: .9; }
+    100% { transform: scale(1.6); opacity: 0; }
+}
+@keyframes gd-fx-flash {
+    0%, 75% { opacity: 1; }
+    100% { opacity: 0; }
+}
+
+/* 拖动反馈 */
+.gd-ghost {
+    position: fixed; z-index: 999;
+    transform: translate(-50%, -60%) scale(1.06) rotate(3deg);
+    pointer-events: none;
+    margin: 0;
+    filter: drop-shadow(0 10px 16px rgba(0, 0, 0, .55));
+}
+.gd-ghost .gd-card { outline: 2px solid var(--gd-gold); }
+.gd-dragsrc .gd-card { opacity: .35; }
+.gd-drop-before { box-shadow: -4px 0 0 0 var(--gd-gold); border-radius: 4px; }
+.gd-drop-after  { box-shadow: 4px 0 0 0 var(--gd-gold); border-radius: 4px; }
+body.gd-dragging { cursor: grabbing; }
+body.gd-dragging * { cursor: grabbing !important; }
+
+/* ---------- 状态反馈 ---------- */
+.gd-error {
+    text-align: center; color: var(--gd-danger);
+    font-size: 13px; font-weight: 700; padding: 2px;
+    text-shadow: var(--gd-shadow-1);
+    animation: gd-shake .3s ease;
+}
+@keyframes gd-shake { 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
+
+.gd-toast {
+    position: absolute; top: calc(var(--gd-gap-l) + env(safe-area-inset-top, 0px));
+    left: 50%; transform: translateX(-50%);
+    background: rgba(6, 22, 14, .94);
+    border: 1px solid rgba(255, 210, 87, .4);
+    color: var(--gd-ink);
+    font-size: 13px; font-weight: 600;
+    padding: 8px 18px; border-radius: var(--gd-radius-pill);
+    box-shadow: var(--gd-shadow-2);
+    z-index: 50; pointer-events: none; white-space: nowrap;
+    animation: gd-toast-in 1.8s ease forwards;
+}
+@keyframes gd-toast-in {
+    0% { opacity: 0; transform: translate(-50%, -12px); }
+    12% { opacity: 1; transform: translate(-50%, 0); }
+    78% { opacity: 1; }
+    100% { opacity: 0; transform: translate(-50%, -6px); }
+}
+
+/* ---------- 操作区（对齐 DanKS：按钮组就在牌桌中央 Your turn 下方） ---------- */
+.gd-actions {
+    display: flex; justify-content: center; align-items: center; gap: var(--gd-gap-m);
+    padding: var(--gd-gap-xs) 0 2px;
+}
+.gd-actions .gd-btn { min-width: 76px; }
+.gd-actions .gd-btn-primary { min-width: 104px; }
+/* 中央内嵌变体：叠在牌桌图案上层、避开两侧出牌区 */
+.gd-actions-center {
+    z-index: 12;
+    margin-top: var(--gd-gap-xs);
+    animation: gd-zonein .3s cubic-bezier(.2, .8, .3, 1);
+}
+.gd-actions-center .gd-btn { box-shadow: var(--gd-shadow-2); }
+.gd-actions-dim { opacity: .62; }
+.gd-selcount {
+    font-size: 12px; font-weight: 700; color: var(--gd-gold);
+    background: var(--gd-gold-soft); border: 1px solid var(--gd-gold-line);
+    border-radius: var(--gd-radius-pill); padding: 4px 12px;
+    white-space: nowrap;
+}
+/* 选牌不构成牌型（含逢人配单出）：红字警示 */
+.gd-selcount.gd-selbad {
+    color: #ffb4a8; background: rgba(150, 32, 28, .55); border-color: rgba(255, 140, 120, .6);
+}
+
+/* ---------- 结算亮牌（参考开源掼蛋"末游底牌公开/排名停留"） ---------- */
+.gd-reveal {
+    display: flex; flex-direction: column; gap: 6px;
+    background: rgba(3, 18, 11, .72);
+    border: 1px solid rgba(255, 255, 255, .14);
+    border-radius: var(--gd-radius-m);
+    padding: 10px 14px;
+    max-width: min(92vw, 900px);
+}
+.gd-reveal-row { display: flex; align-items: center; gap: 8px; }
+.gd-reveal-name {
+    flex: none; font-size: 12px; font-weight: 800; color: var(--gd-ink-dim);
+    width: 64px; text-align: right;
+}
+.gd-reveal-cards { justify-content: flex-start; }
+.gd-reveal-cards .gd-card { --gd-card-w: 34px; margin: 0 -12px; }
+.gd-reveal-row:first-child .gd-reveal-name { color: var(--gd-gold); }
+
+/* ---------- 小屏手机 ---------- */
+@media (max-width: 420px) {
+    .gd-appbar-chips .gd-chip:nth-child(2) { display: none; }
+    .gd-sort-hint { display: none; }
+    .gd-mem-cell { min-width: 26px; }
+}
+
+/* ---------- 矮横屏（手机横持） ---------- */
+@media (orientation: landscape) and (max-height: 520px) {
+    .gd-grow { --gd-card-w: clamp(30px, calc((100vh - 320px) / 1.55), 44px); }
+    .gd-cols { --gd-card-w: clamp(26px, calc((100vh - 380px) / 2.8), 42px); }
+    .gd-cardwrap.gd-sel .gd-card { transform: translateY(-10px); }
+    .gd-actions .gd-btn { padding: 7px 16px; font-size: 14px; }
+    .gd-center { padding: 0 clamp(80px, 16vw, 140px); }
+    .gd-feats { display: none; }
+    .gd-mem { display: none; }
+}
+
+/* ---------- 桌面端增强 ---------- */
+@media (min-width: 900px) {
+    .gd-seat-top { top: var(--gd-gap-m); }
+    .gd-actions { gap: var(--gd-gap-l); }
+    .gd-actions .gd-btn { padding: 11px 28px; font-size: 17px; }
+    .gd-iconbtn { width: 38px; height: 38px; }
+}
+
+/* ---------- 大屏 / 浏览器全屏（F11）：整体比例放大，消除小元素+空旷感 ---------- */
+@media (min-width: 1300px) and (min-height: 800px) {
+    .gd-root { max-width: 1460px; }
+    /* 出牌区放大 */
+    .gd-cards-zone .gd-card { --gd-card-w: 64px; }
+    .gd-playlabel { font-size: 16px; }
+    .gd-playname { font-size: 14px; }
+    .gd-playorder { width: 24px; height: 24px; font-size: 13px; }
+    .gd-zone-top { top: 16%; }
+    .gd-zone-left { left: 20%; top: 46%; }
+    .gd-zone-right { left: 80%; top: 46%; }
+    .gd-zone-self { bottom: 9%; }
+    /* 手牌放大（上限 68px，仍按列数自适应防溢出；重叠系数同步叠牌优化 0.62） */
+    .gd-cols { --gd-card-w: clamp(38px, calc((1460px - 30px) / (1 + 0.62 * (var(--gd-n) - 1))), 62px); }
+    .gd-gbadge { font-size: 13px; }
+    /* 座位/顶栏/按钮放大（A方案横向胶囊座位） */
+    .gd-avatar { width: 52px; height: 52px; }
+    .gd-sname { font-size: 15px; }
+    .gd-scount { font-size: 12px; }
+    .gd-seat { padding: 8px 18px 8px 8px; }
+    .gd-chip { font-size: 14px; padding: 5px 14px; }
+    .gd-actions .gd-btn { padding: 12px 32px; font-size: 19px; }
+    .gd-actions .gd-btn-primary { min-width: 124px; }
+    .gd-timer-chick .gd-chick { font-size: 42px; }
+    .gd-timer-chick b { font-size: 18px; }
+    /* 记牌器放大 */
+    .gd-mem-cell { min-width: 40px; padding: 3px 6px; }
+    .gd-mem-cell i { font-size: 12px; }
+    .gd-mem-cell b { font-size: 17px; }
+    .gd-mem-level::after { width: 16px; height: 16px; font-size: 10px; }
+    .gd-yourturn { font-size: 15px; }
+    .gd-freeturn { font-size: 18px; }
+    /* DanKS 新组件放大 */
+    .gd-target { padding: 5px 20px; }
+    .gd-target-cap { font-size: 12px; }
+    .gd-target-val { font-size: 15px; }
+    .gd-levelpanel { min-width: 108px; padding: 10px 14px; }
+    .gd-levelpanel-lv { font-size: 26px; }
+    .gd-levelpanel-row { font-size: 13px; }
+    .gd-levelpanel-row b { font-size: 16px; }
+    .gd-role { font-size: 12px; }
+    .gd-colcount { font-size: 11px; }
+    .gd-sort-hint { font-size: 13px; }
+}
+
+/* ---------- 加载 ---------- */
+.gd-loading {
+    height: 100vh; display: flex; align-items: center; justify-content: center;
+    color: var(--gd-ink); font-size: 18px; letter-spacing: .1em;
+}
+
+/* Blazor 错误横幅：默认隐藏（未使用模板 site.css，需自行兜底）；框架出错时会以行内样式强制显示 */
+#blazor-error-ui {
+    display: none;
+    position: fixed; bottom: 0; left: 0; right: 0; z-index: 1000;
+    background: #b3261e; color: #fff; text-align: center;
+    padding: 10px; font-size: 14px;
+}
+#blazor-error-ui a { color: #fff; font-weight: 700; margin-left: 8px; }
+
+/* 超时"你操作太慢了"提示（JS 挂在 body 上，需 fixed 层级，对齐腾讯超时反馈） */
+.gd-toast-slow {
+    position: fixed; top: 28%; left: 50%;
+    transform: translateX(-50%);
+    background: rgba(150, 32, 28, .94);
+    border: 1px solid rgba(255, 140, 120, .55);
+    color: #fff;
+    font-size: 15px; font-weight: 700;
+    padding: 10px 22px; border-radius: var(--gd-radius-pill);
+    box-shadow: var(--gd-shadow-2);
+    z-index: 300; pointer-events: none; white-space: nowrap;
+    animation: gd-shake .4s ease;
+}
